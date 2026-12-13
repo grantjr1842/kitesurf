@@ -54,8 +54,9 @@ mise run <task>
 | `mise run test:e2e` | the e2e tests |
 | `mise run fmt` / `mise run lint` | format / lint |
 | `mise run smoke` | CDP smoke test against a running engine (targets `KITESURF_PORT`, i.e. 8800; `PORT=8799` tests the container) |
-| `mise run engine:docker` | start the prebuilt engine container on 8799 |
-| `mise run engine:docker:stop` / `:status` | stop it / show its health |
+| `mise run engine:docker` | start the engine container with Docker on 8799, using the local patched image when present |
+| `mise run engine:wslc` | start the same engine with the WSL container CLI (`wslc`) on 8798 |
+| `mise run engine:docker:stop` / `:status` | stop it / show its health; the `engine:wslc:stop` / `:status` pair does the same on 8798 |
 
 The one-off scripts in `/home/gfunk/projects/kitesurf-setup/` are thin wrappers over those tasks.
 
@@ -103,20 +104,50 @@ properties of undefined (reading 'length')` twice on boot. Fixed in two places:
 | repo (`MODULE.bazel`) | `patch_cmds` on `devtools_frontend` rewrites `c<d.ruleIds.length` to `c<(d.ruleIds||[]).length` when the bundle is fetched; a grep pair fails the build if a re-pin moves that read |
 | local image (`kitesurf-setup/image/Dockerfile`) | the same edit applied to `ghcr.io/cloudflare/kitesurf:latest`, tagged `kitesurf-engine:devtools-ruleids`, which is what `kitesurf-start.sh` starts |
 
-`mise run engine:docker` on its own still pulls the upstream image, which does not carry the
-guard; go through `kitesurf-start.sh`, or pass
-`KITESURF_IMAGE=kitesurf-engine:devtools-ruleids` yourself.
+`mise run engine:docker` starts the locally built `kitesurf-engine:devtools-ruleids` when that
+tag exists and falls back to the upstream image otherwise, so the container it starts carries the
+guard here. `KITESURF_IMAGE` overrides the choice, and `bash tools/local/engine-container.sh image`
+prints the image it resolved.
 
 Verified on 8799: 0 console errors, and the Elements/Styles panels plus the example.com render are
 unchanged. `/inspector/core/sdk/sdk.js` is served with `max-age=3600`, so a browser that already
 loaded the old copy keeps it until the cache expires — a different origin (`http://localhost:8799`)
 or a hard reload shows the fixed bundle immediately.
 
+## Container runtimes
+
+Both container tasks drive `tools/local/engine-container.sh`, which selects the backend from
+`KITESURF_RUNTIME`:
+
+| Task | Runtime | Port | Container |
+|---|---|---|---|
+| `mise run engine:docker` | Docker | 8799 | `kitesurf` |
+| `mise run engine:wslc` | WSL container CLI (`wslc`) | 8798 | `kitesurf-wslc` |
+
+`wslc` is the WSL 3.x container CLI (`wslc.exe`, callable from inside the distro through interop).
+It runs the same image, and the script absorbs three differences:
+
+- it accepts only the `no` and `always` restart policies, so it gets `--restart always` where Docker
+  gets `unless-stopped`
+- it has no `--add-host`, so the `host.docker.internal` mapping stays Docker-only
+- it keeps a separate image store, so the first `engine:wslc` run imports
+  `kitesurf-engine:devtools-ruleids` from the local Docker copy (`docker save` then `wslc load`)
+  rather than pulling an unpatched image from a registry
+
+Both bind to 127.0.0.1 only. `KITESURF_CONTAINER_PORT` and `KITESURF_CONTAINER_NAME` override the
+port and the name, and `bash tools/local/engine-container.sh image` prints the image the chosen
+runtime resolved.
+
+Verified with `wslc` 3.0.5 on this host: `/health` answers `kitesurf: OK` on 8798, `sdk.js` carries
+the `ruleIds` guard, and `PORT=8798 mise run smoke` completes 3/3 (Example Domain, Hacker News,
+TodoMVC: React).
+
 ## Ports
 
 | Port | Purpose |
 |---|---|
-| **8799** | Kitesurf engine from the prebuilt image |
+| **8799** | Kitesurf engine from the prebuilt image, run by Docker |
+| **8798** | Kitesurf engine from the same prebuilt image, run by the WSL container CLI |
 | **8800** | Kitesurf engine built from source |
 | 8787 | **Already occupied** on this host by the unrelated `eventbridge-rs-gateway` container — do not touch it |
 | 9229 | Chrome DevTools inspector port (source-build run) |

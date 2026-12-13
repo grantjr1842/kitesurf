@@ -81,13 +81,25 @@ description = "CDP smoke test against a running engine (defaults to KITESURF_POR
 run = "node tools/local/smoke.mjs"
 
 [tasks."engine:docker"]
-description = "Start the prebuilt Kitesurf engine on 127.0.0.1:8799"
-run = "bash tools/local/engine-docker.sh start"
+description = "Start the engine container with Docker on 127.0.0.1:8799 (local patched image when present)"
+run = "KITESURF_RUNTIME=docker bash tools/local/engine-container.sh start"
 
 [tasks."engine:docker:stop"]
-description = "Stop the prebuilt Kitesurf engine container"
-run = "bash tools/local/engine-docker.sh stop"
+description = "Stop the Docker engine container"
+run = "KITESURF_RUNTIME=docker bash tools/local/engine-container.sh stop"
 
 [tasks."engine:docker:status"]
-description = "Show the health of the prebuilt Kitesurf engine"
-run = "bash tools/local/engine-docker.sh status"
+description = "Show the health of the Docker engine container"
+run = "KITESURF_RUNTIME=docker bash tools/local/engine-container.sh status"
+
+[tasks."engine:wslc"]
+description = "Start the engine container with the WSL container CLI on 127.0.0.1:8798 (local patched image when present)"
+run = "KITESURF_RUNTIME=wslc bash tools/local/engine-container.sh start"
+
+[tasks."engine:wslc:stop"]
+description = "Stop the WSL container engine"
+run = "KITESURF_RUNTIME=wslc bash tools/local/engine-container.sh stop"
+
+[tasks."engine:wslc:status"]
+description = "Show the health of the WSL container engine"
+run = "KITESURF_RUNTIME=wslc bash tools/local/engine-container.sh status"
