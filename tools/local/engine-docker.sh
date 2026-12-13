@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Cloudflare, Inc.
+# Licensed under the Apache 2.0 license found in the LICENSE file or at:
+# https://opensource.org/licenses/Apache-2.0
+
 # Run the prebuilt Kitesurf engine (ghcr.io/cloudflare/kitesurf) in Docker.
 #
 #   bash tools/local/engine-docker.sh start|stop|status

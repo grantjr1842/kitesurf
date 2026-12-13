@@ -156,6 +156,9 @@ await browser.disconnect();
    `mise run dev`, `mise run smoke` and `mise run engine:docker:status` all complete.
 7. **Windows-side reachability** — `curl.exe http://127.0.0.1:8799/health` from PowerShell -> `200`.
 8. **Footprint** — engine idles at ~394 MiB RSS, matching upstream's documented ~350 MiB.
+9. **The repo's own gate** — `mise run check` runs `bazel test //:check` plus the tracked-file
+   checks: 32 targets, 30 passed on the first run and the two failures above were the kache path.
+   After restoring kache 2.3.0 both `//:cargo_lock_test` and `//scripts:helpers_test` pass.
 
 ## Toolchain notes (things that bit on this host)
 
@@ -169,6 +172,13 @@ await browser.disconnect();
   `kitesurf-dev.sh` also takes an `flock` so two instances never race for port 8800.
 - **Port handover** — a stopped `wrangler dev` can hold 8800 for a moment; the new instance then
   fails with "Address already in use". Check the port before starting a replacement.
+- **kache must stay installed at 2.3.0** — `~/.cargo/config.toml` points the rustc wrapper at
+  `/home/gfunk/.local/share/mise/installs/cargo-kache/2.3.0/bin/kache` by absolute path, while the
+  global mise config pins `cargo:kache` to 2.5.1. When the manager was upgraded, mise pruned 2.3.0
+  and the dangling path broke every cargo call: `//:cargo_lock_test` failed with
+  "could not execute process .../cargo-kache/2.3.0/bin/kache" and `//scripts:helpers_test` timed
+  out. `mise install cargo:kache@2.3.0` restores the path; keep both versions installed, or repoint
+  the Cargo config at the version mise actually pins.
 
 ## Security
 
