@@ -191,6 +191,7 @@ test_suite(
         "//packages/worker-script:build",
         "//packages/worker-script:types",
         "//packages/worker-script:types_strict",
+        "//scripts:engine_config_test",
         "//scripts:helpers_test",
         "//scripts:lint_test",
         "//scripts:lint_types",

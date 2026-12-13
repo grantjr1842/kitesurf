@@ -453,10 +453,27 @@ node_test(
             "page-script-startup-input.test.mjs",
             "page-script-frame-bitmap-gate.test.mjs",
             "wpt-compare.test.mjs",
+            # Both spin up wrangler and workerd and take about 68s on an idle machine, well
+            # past the 60s budget of a small target, so they run in engine_config_test instead.
+            "workerd-config.test.mjs",
+            "wpt-engine.test.mjs",
         ],
     ),
     data = _HELPERS_DATA,
     exec_properties = for_test(PW),
+)
+
+# workerd-config.test.mjs generates the wrangler config and runs it on the server workerd;
+# wpt-engine.test.mjs serves a dist through the engine server. Both need the medium budget.
+node_test(
+    name = "engine_config_test",
+    args = [
+        "wpt-engine.test.mjs",
+        "workerd-config.test.mjs",
+    ],
+    data = _HELPERS_DATA,
+    exec_properties = for_test(PW),
+    size = "medium",
 )
 
 node_test(
