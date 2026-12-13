@@ -11,7 +11,9 @@
 #                           global "pnpm = latest", so the nested pnpm calls inside the
 #                           repo's own scripts also run 9.15.4
 #   bazel 9.3.0              the version in .bazelversion. Upstream installs
-#                           Bazelisk to fetch this build; mise installs it directly
+#                           Bazelisk to fetch this build; mise installs it directly.
+#                           Keep this in sync with .bazelversion: they are two
+#                           sources of truth for the same thing
 #   rust  nightly-2026-05-14 the channel in rust-toolchain.toml, with the
 #                           wasm32-unknown-unknown target
 #
@@ -43,7 +45,7 @@ description = "Install the JS dependencies with the pinned pnpm"
 run = "pnpm install --frozen-lockfile"
 
 [tasks."deps:aube"]
-description = "Install with aube instead of pnpm (skips dependency postinstall scripts)"
+description = "EXPERIMENTAL: install with aube. This deletes node_modules and does not run dependency postinstall scripts, so esbuild, sharp and workerd end up uninstalled. Run `mise run deps` to restore a working install."
 run = "aube ci --frozen-lockfile"
 
 [tasks.build]

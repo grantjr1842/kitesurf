@@ -29,7 +29,7 @@ every workflow as a `mise run` task, so there are no hand-made symlinks or PATH 
 |---|---|---|
 | node | 26.15.0 | the repo needs Node 22+ (CONTRIBUTING.md); this is the current LTS |
 | pnpm | 9.15.4 | the version `package.json` pins in `packageManager` |
-| bazel | 9.3.0 | the version in `.bazelversion` |
+| bazel | 9.3.0 | the version in `.bazelversion` — keep the two in sync, they describe the same build |
 | rust | nightly-2026-05-14 | the channel in `rust-toolchain.toml`, with wasm32-unknown-unknown |
 | aube | 2.11.3 | pnpm-compatible package manager (see the note below) |
 | pixi | 0.86.0 | conda side of the toolchain |
@@ -66,7 +66,9 @@ correctly — `aube ci --frozen-lockfile` finished in 12 s against the committed
 **not run dependency postinstall scripts**, so `esbuild`, `sharp` and `workerd` never get their
 binary installed (`node_modules/.bin` had no `esbuild`, `wrangler` or `workerd`), and `aube check`
 reported a broken link. The repo needs those postinstall scripts, so **pnpm stays the installer**
-and aube is available for experiments through `mise run deps:aube`.
+and aube is available for experiments through `mise run deps:aube`. That task is **destructive**:
+`aube ci` deletes `node_modules` and never runs the postinstall scripts, so the tree is left without
+esbuild, sharp and workerd. `mise run deps` restores a working install.
 
 pixi is installed for the conda side of the toolchain. This repo has no Python dependencies, so
 pixi is there for anything added later rather than replacing mise.
@@ -81,10 +83,11 @@ pixi is there for anything added later rather than replacing mise.
 | WSL | pixi | 0.86.0 |
 | Windows | mise | 2026.12.6 — winget's newest; mise refuses to self-update a winget install |
 | Windows | node / npm / pnpm / aube / pixi / uv / bazelisk / cargo-binstall | now pinned in `%USERPROFILE%\.config\mise\config.toml` and installed |
-| Windows | PATH | `%LOCALAPPDATA%\mise\shims` moved to the front, so the mise-managed tools win (node 26.15.0, pnpm 12.29.0, uv 0.13.15, pixi 0.86.0, aube 2.11.3). The previous user PATH is saved in `artifacts/windows-user-path.backup.txt` |
+| Windows | PATH | `%LOCALAPPDATA%\mise\shims` was moved to the front of the **user** PATH, so pnpm 12.29.0, uv 0.13.15, pixi 0.86.0 and aube 2.11.3 now come from mise. **node and npm still come from the system install** (`C:\Program Files\nodejs` — node 26.12.1, npm 11.20.0), because the machine PATH precedes the user PATH; mise also has node 26.15.0 and npm 12.2.3 available for projects that pin them. The previous user PATH is saved in `artifacts/windows-user-path.backup.txt` |
 
-On Windows a `bazel.exe` shim was added next to `bazelisk.exe` in the mise shims directory, because
-the repo calls `bazel` and Bazelisk installs under its own name.
+On Windows `bazel` is a copy of `bazelisk.exe` placed in `C:\Users\gfunk\.local\bin` (Bazelisk
+installs under its own name, but the repo calls `bazel`). It is not a mise shim, so it does not follow
+the mise pins; inside the project the mise-managed `bazel 9.3.0` is what `mise exec` gives you.
 
 ## Ports
 
