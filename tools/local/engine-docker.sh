@@ -22,7 +22,9 @@ case "$ACTION" in
       echo "already running: $NAME"
     else
       docker rm -f "$NAME" >/dev/null 2>&1 || true
-      docker pull "$IMAGE" >/dev/null
+      # Best effort: a locally built tag cannot be pulled, and docker run reports a missing
+      # image itself.
+      docker pull "$IMAGE" >/dev/null 2>&1 || true
       docker run -d --name "$NAME" --restart unless-stopped \
         --add-host=host.docker.internal:host-gateway \
         -p 127.0.0.1:$PORT:8787 \

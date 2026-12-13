@@ -489,6 +489,20 @@ http_archive(
     # Turns on the Protocol Monitor; see the script that the patch adds.
     patch_strip = 1,
     patches = ["//bazel:devtools_frontend-host-config.patch"],
+    # The bundled frontend reads Network.emulateNetworkConditionsByRule's ruleIds without a
+    # guard. Kitesurf answers a CDP method it knows but does not implement with an empty result,
+    # which Chrome never does, so a reply without ruleIds throws "Cannot read properties of
+    # undefined (reading 'length')" twice as the Network panel boots. Guard the read here; the
+    # grep pair makes a frontend re-pin fail the build instead of silently shipping it again.
+    patch_cmds = [
+        (
+            "set -eu; f=core/sdk/sdk.js; "
+            + "grep -q 'c<d\\.ruleIds\\.length' \"$f\" || "
+            + "{ echo \"devtools_frontend: the ruleIds read moved; re-check the guard\" >&2; exit 1; }; "
+            + "sed -i 's/c<d\\.ruleIds\\.length/c<(d.ruleIds||[]).length/' \"$f\"; "
+            + "grep -q 'd\\.ruleIds||\\[\\]' \"$f\""
+        ),
+    ],
     remote_file_integrity = DEVTOOLS_FRONTEND_LICENSES,
     remote_file_urls = {
         path: [

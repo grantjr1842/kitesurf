@@ -89,6 +89,29 @@ On Windows `bazel` is a copy of `bazelisk.exe` placed in `C:\Users\gfunk\.local\
 installs under its own name, but the repo calls `bazel`). It is not a mise shim, so it does not follow
 the mise pins; inside the project the mise-managed `bazel 9.3.0` is what `mise exec` gives you.
 
+## DevTools frontend: the ruleIds guard
+
+`http://127.0.0.1:8799/inspector` is the Chrome DevTools frontend served by the engine. Its SDK
+assumes `Network.emulateNetworkConditionsByRule` returns a `ruleIds` array and reads the length of
+that array without a guard. Kitesurf answers a CDP method it knows but does not implement with an
+empty result (`Overlay.enable`, `Cast.enable` and `Memory.getDOMCounters` all answer `{}`), so the
+assumption is not safe against this engine, and the Network panel threw `TypeError: Cannot read
+properties of undefined (reading 'length')` twice on boot. Fixed in two places:
+
+| Where | Change |
+|---|---|
+| repo (`MODULE.bazel`) | `patch_cmds` on `devtools_frontend` rewrites `c<d.ruleIds.length` to `c<(d.ruleIds||[]).length` when the bundle is fetched; a grep pair fails the build if a re-pin moves that read |
+| local image (`kitesurf-setup/image/Dockerfile`) | the same edit applied to `ghcr.io/cloudflare/kitesurf:latest`, tagged `kitesurf-engine:devtools-ruleids`, which is what `kitesurf-start.sh` starts |
+
+`mise run engine:docker` on its own still pulls the upstream image, which does not carry the
+guard; go through `kitesurf-start.sh`, or pass
+`KITESURF_IMAGE=kitesurf-engine:devtools-ruleids` yourself.
+
+Verified on 8799: 0 console errors, and the Elements/Styles panels plus the example.com render are
+unchanged. `/inspector/core/sdk/sdk.js` is served with `max-age=3600`, so a browser that already
+loaded the old copy keeps it until the cache expires — a different origin (`http://localhost:8799`)
+or a hard reload shows the fixed bundle immediately.
+
 ## Ports
 
 | Port | Purpose |
