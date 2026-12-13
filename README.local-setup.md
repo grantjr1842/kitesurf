@@ -81,9 +81,9 @@ pixi is there for anything added later rather than replacing mise.
 | WSL | node / npm / pnpm / aube / pixi / uv / bazelisk / cargo-binstall | all on their newest releases |
 | WSL | uv | 0.13.15 |
 | WSL | pixi | 0.86.0 |
-| Windows | mise | 2026.12.6 — winget's newest; mise refuses to self-update a winget install |
-| Windows | node / npm / pnpm / aube / pixi / uv / bazelisk / cargo-binstall | now pinned in `%USERPROFILE%\.config\mise\config.toml` and installed |
-| Windows | PATH | `%LOCALAPPDATA%\mise\shims` was moved to the front of the **user** PATH, so pnpm 12.29.0, uv 0.13.15, pixi 0.86.0 and aube 2.11.3 now come from mise. **node and npm still come from the system install** (`C:\Program Files\nodejs` — node 26.12.1, npm 11.20.0), because the machine PATH precedes the user PATH; mise also has node 26.15.0 and npm 12.2.3 available for projects that pin them. The previous user PATH is saved in `artifacts/windows-user-path.backup.txt` |
+| Windows | mise | 2026.12.7 — the standalone build at `%USERPROFILE%\.local\bin\mise.exe`; winget only ships 2026.12.6 and mise cannot self-update a winget install, so the standalone copy is the one on PATH |
+| Windows | node / npm / pnpm / aube / pixi / uv / bazelisk / cargo-binstall | pinned in `%USERPROFILE%\.config\mise\config.toml` and installed; a freshly launched shell resolves them from `%LOCALAPPDATA%\mise\shims` (node v26.15.0, pnpm 12.29.0, aube 2.11.3, pixi 0.86.0, uv 0.13.15) |
+| Windows | PATH | `%LOCALAPPDATA%\mise\shims` was moved to the front of the **user** PATH and is also the first entry in the machine PATH, so a newly launched shell takes every mise-managed tool from it — including **node v26.15.0**, which now beats the system install (`C:\Program Files\nodejs`, node 26.12.1 / npm 11.20.0). The previous user PATH is saved in `artifacts/windows-user-path.backup.txt` |
 
 On Windows `bazel` is a copy of `bazelisk.exe` placed in `C:\Users\gfunk\.local\bin` (Bazelisk
 installs under its own name, but the repo calls `bazel`). It is not a mise shim, so it does not follow
@@ -169,7 +169,8 @@ await browser.disconnect();
   from `PATH`. The project therefore pins the plain `pnpm` key (not `npm:pnpm`), which overrides the
   global one for this project and makes the nested call use 9.15.4 too.
 - **A background service dies with its shell** — start long-running engines with `setsid nohup ... &`;
-  `kitesurf-dev.sh` also takes an `flock` so two instances never race for port 8800.
+  `kitesurf-dev.sh` clears any stale holder of port 8800 first (`ss -lnt sport = :8800`), so a
+  stopped or killed instance never blocks the next start.
 - **Port handover** — a stopped `wrangler dev` can hold 8800 for a moment; the new instance then
   fails with "Address already in use". Check the port before starting a replacement.
 - **kache must stay installed at 2.3.0** — `~/.cargo/config.toml` points the rustc wrapper at
