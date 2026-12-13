@@ -191,7 +191,6 @@ test_suite(
         "//packages/worker-script:build",
         "//packages/worker-script:types",
         "//packages/worker-script:types_strict",
-        "//scripts:engine_config_test",
         "//scripts:helpers_test",
         "//scripts:lint_test",
         "//scripts:lint_types",
@@ -200,6 +199,8 @@ test_suite(
         "//scripts:page_script_frame_bitmap_gate_test",
         "//scripts:page_script_pdf_stream_test",
         "//scripts:page_script_startup_input_test",
+        "//scripts:workerd_config_test",
+        "//scripts:wpt_engine_test",
     ],
 )
 
