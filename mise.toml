@@ -1,0 +1,91 @@
+# Toolchain and tasks for local Kitesurf development.
+#
+# Every tool the repo needs is pinned here, so one `mise install` sets the
+# whole environment up and `mise run <task>` runs it. The pins match the
+# repo's own declarations, so nothing drifts:
+#
+#   node  26.15.0            the repo needs Node 22+ (CONTRIBUTING.md); this is
+#                           the current LTS and the version the build is proven on
+#   pnpm  9.15.4             the version package.json pins in "packageManager". The
+#                           plain "pnpm" key is used on purpose: it overrides the
+#                           global "pnpm = latest", so the nested pnpm calls inside the
+#                           repo's own scripts also run 9.15.4
+#   bazel 9.3.0              the version in .bazelversion. Upstream installs
+#                           Bazelisk to fetch this build; mise installs it directly
+#   rust  nightly-2026-05-14 the channel in rust-toolchain.toml, with the
+#                           wasm32-unknown-unknown target
+#
+# aube and pixi are installed as well, as the modern alternatives:
+#
+#   aube  a pnpm-compatible Node package manager. It reads this repo's
+#         pnpm-lock.yaml and resolves the workspace, but it does not run
+#         dependency postinstall scripts, and esbuild, sharp and workerd need
+#         theirs. pnpm therefore stays the installer. `mise run deps:aube`
+#         runs aube if you want to try it.
+#   pixi  the conda/pixi side of the toolchain. This repo has no Python
+#         dependencies, so pixi is here for anything added later.
+
+[tools]
+node = "26.15.0"
+pnpm = "9.15.4"
+"aqua:bazelbuild/bazel" = "9.3.0"
+rust = "nightly-2026-05-14"
+aube = "2.11.3"
+pixi = "0.86.0"
+
+[env]
+# Port 8787 is taken on this machine by an unrelated container, so the
+# source-built engine runs on 8800. The prebuilt image runs on 8799.
+KITESURF_PORT = "8800"
+
+[tasks.deps]
+description = "Install the JS dependencies with the pinned pnpm"
+run = "pnpm install --frozen-lockfile"
+
+[tasks."deps:aube"]
+description = "Install with aube instead of pnpm (skips dependency postinstall scripts)"
+run = "aube ci --frozen-lockfile"
+
+[tasks.build]
+description = "Build the wasm modules and worker bundles with Bazel"
+run = "pnpm run build"
+
+[tasks.dev]
+description = "Build and serve the engine locally (wrangler dev)"
+run = "pnpm run dev"
+
+[tasks.check]
+description = "Run the repo checks: bazel test //:check plus the tracked-file checks"
+run = "pnpm run check"
+
+[tasks.test]
+description = "Run the unit tests"
+run = "pnpm run test:unit"
+
+[tasks."test:e2e"]
+description = "Run the e2e tests (pass a file substring to narrow the run)"
+run = "pnpm run test:e2e"
+
+[tasks.fmt]
+description = "Format the code"
+run = "pnpm run format"
+
+[tasks.lint]
+description = "Lint the JavaScript and the Rust"
+run = "pnpm run lint"
+
+[tasks.smoke]
+description = "CDP smoke test against a running engine (PORT=8799 by default)"
+run = "node tools/local/smoke.mjs"
+
+[tasks."engine:docker"]
+description = "Start the prebuilt Kitesurf engine on 127.0.0.1:8799"
+run = "bash tools/local/engine-docker.sh start"
+
+[tasks."engine:docker:stop"]
+description = "Stop the prebuilt Kitesurf engine container"
+run = "bash tools/local/engine-docker.sh stop"
+
+[tasks."engine:docker:status"]
+description = "Show the health of the prebuilt Kitesurf engine"
+run = "bash tools/local/engine-docker.sh status"
