@@ -4,7 +4,8 @@
 
 // CDP smoke test against a running Kitesurf engine.
 //
-//   PORT=8799 mise run smoke
+//   mise run smoke            # KITESURF_PORT from mise.toml, i.e. the source build on 8800
+//   PORT=8799 mise run smoke  # the prebuilt container
 //
 // Kitesurf speaks the Chrome DevTools Protocol, so puppeteer-core can drive
 // it without a browser binary. The engine is expected at

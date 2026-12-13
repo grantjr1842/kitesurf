@@ -77,7 +77,7 @@ description = "Lint the JavaScript and the Rust"
 run = "pnpm run lint"
 
 [tasks.smoke]
-description = "CDP smoke test against a running engine (PORT=8799 by default)"
+description = "CDP smoke test against a running engine (defaults to KITESURF_PORT 8800; PORT=8799 tests the container)"
 run = "node tools/local/smoke.mjs"
 
 [tasks."engine:docker"]

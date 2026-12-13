@@ -53,7 +53,7 @@ mise run <task>
 | `mise run test` | the unit tests |
 | `mise run test:e2e` | the e2e tests |
 | `mise run fmt` / `mise run lint` | format / lint |
-| `mise run smoke` | CDP smoke test against a running engine (`PORT=8799` by default) |
+| `mise run smoke` | CDP smoke test against a running engine (targets `KITESURF_PORT`, i.e. 8800; `PORT=8799` tests the container) |
 | `mise run engine:docker` | start the prebuilt engine container on 8799 |
 | `mise run engine:docker:stop` / `:status` | stop it / show its health |
 
